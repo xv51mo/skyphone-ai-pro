@@ -47,7 +47,7 @@ struct ChessPracticePro: View {
         VStack(spacing: 8) {
             HStack {
                 PhotosPicker(selection: $photo, matching: .images) {
-                    Label("Read FEN from image", systemImage: "text.viewfinder")
+                    Label("قراءة FEN من صورة", systemImage: "text.viewfinder")
                         .font(.subheadline.weight(.semibold))
                 }.disabled(reading)
                 Spacer()
@@ -58,7 +58,7 @@ struct ChessPracticePro: View {
             }
             ChessPracticeWeb(browser: browser)
         }
-        .navigationTitle("Chess Practice")
+        .navigationTitle("تدريب الشطرنج")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: photo) {
             guard let photo else { return }
@@ -66,19 +66,19 @@ struct ChessPracticePro: View {
             defer { reading = false }
             do {
                 guard let data = try await photo.loadTransferable(type: Data.self), data.count <= 25_000_000 else {
-                    status = "Could not read this image (maximum 25 MB)."; return
+                    status = "تعذّرت قراءة الصورة (الحد الأقصى 25 ميغابايت)."; return
                 }
                 let candidate = try await Task.detached(priority: .userInitiated) {
                     try ChessFENOCR.recognize(data)
                 }.value
                 try Task.checkCancellation()
                 guard let candidate else {
-                    status = "No unique FEN text found. Use the manual board editor for images of pieces."; return
+                    status = "لم يُعثر على نص FEN فريد. استخدم محرر الرقعة للصور التي تعرض القطع."; return
                 }
                 try await browser.propose(candidate)
-                status = "FEN text recognized. Review it before loading."
+                status = "تمت قراءة FEN. راجعه قبل التحميل."
             } catch is CancellationError { return }
-            catch { status = "Image recognition failed. Use the manual board editor." }
+            catch { status = "تعذّر التعرف على الصورة. استخدم محرر الرقعة اليدوي." }
         }
         .onDisappear { browser.stop() }
         .onChange(of: phase) { _, value in if value != .active { browser.stop() } }

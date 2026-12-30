@@ -13,7 +13,7 @@ private struct ReplyVolumeWarning: View {
     var body: some View {
         VStack {
             if muted {
-                Label("Turn up the volume to hear replies.", systemImage: "speaker.slash.fill")
+                Label("ارفع الصوت لسماع الردود.", systemImage: "speaker.slash.fill")
                     .font(.footnote)
                     .accessibilityIdentifier("spokenRepliesMuted")
                     .padding(.bottom, 8)
@@ -68,6 +68,9 @@ struct GlideHome: View {
     @State private var showAccessConfirmation = false
     @State private var login: Task<Void,Never>?
     @State private var settings = false
+    @State private var chessShortcut = false
+    @State private var controlShortcut = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showSignInDetails = false
     @State private var showNotifications = false
     @State private var returnedFromSession = false
@@ -95,8 +98,42 @@ struct GlideHome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     @ScaledMetric private var orbSize = 164.0
-    private let ink = Color(red:0.09,green:0.16,blue:0.26)
-    private let blue = Color(red:0.14,green:0.35,blue:0.88)
+    private var ink: Color { colorScheme == .dark ? Color(red:0.93,green:0.95,blue:0.98) : Color(red:0.09,green:0.14,blue:0.23) }
+    private var blue: Color { colorScheme == .dark ? Color(red:0.35,green:0.65,blue:0.98) : Color(red:0.12,green:0.34,blue:0.70) }
+    private var proBackground: Color { colorScheme == .dark ? Color(red:0.045,green:0.075,blue:0.13) : Color(red:0.94,green:0.95,blue:0.97) }
+    private var proAccent: Color { Color(red:0.78,green:0.61,blue:0.30) }
+    private func toolCard(_ title: String, detail: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 7) {
+                Image(systemName: icon).font(.title2.weight(.semibold)).foregroundStyle(proAccent)
+                Text(title).font(.subheadline.weight(.bold)).foregroundStyle(ink)
+                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            .frame(maxWidth:.infinity,alignment:.leading)
+            .padding(14)
+            .background(.regularMaterial,in:RoundedRectangle(cornerRadius:18))
+            .overlay { RoundedRectangle(cornerRadius:18).strokeBorder(proAccent.opacity(0.23),lineWidth:1) }
+        }.buttonStyle(.plain)
+    }
+    private var localRouteConnected: Bool { model.localConnection.status == .connected }
+    private var proDashboard: some View {
+        VStack(spacing:10) {
+            HStack(spacing:8) {
+                Circle().fill(localRouteConnected ? Color.green : Color.orange).frame(width:8,height:8)
+                Text(localRouteConnected ? "اتصال محلي فعّال" : "VPN المحلي غير متصل").font(.caption.weight(.semibold))
+                Spacer()
+                Image(systemName:"shield.checkered").foregroundStyle(proAccent)
+            }
+            .padding(12).background(.regularMaterial,in:RoundedRectangle(cornerRadius:14))
+            HStack(alignment:.top,spacing:10) {
+                toolCard("الشطرنج", detail:"تدريب Stockfish دون إنترنت", icon:"checkerboard.rectangle") { chessShortcut = true }
+                toolCard("التحكم الذكي", detail:"أوامر الشاشة واللمس", icon:"iphone.gen3.radiowaves.left.and.right") {
+                    if model.canArmControlDemo && !account.skydiveAccessDenied && !account.needsAccessDecision && !needsInitialCheck { controlShortcut = true }
+                    else { settings = true }
+                }
+            }
+        }.frame(maxWidth:380)
+    }
     private var needsInitialCheck: Bool {
         account.needsInitialCheck(returning:returning)
     }
@@ -133,7 +170,7 @@ struct GlideHome: View {
     }
 
     private var accessConfirmation: some View {
-        Label("Skydive access confirmed",systemImage:"checkmark.circle.fill")
+        Label("تم تأكيد صلاحية Skydive",systemImage:"checkmark.circle.fill")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color(red:0.02,green:0.43,blue:0.24))
             .fixedSize(horizontal:false,vertical:true)
@@ -146,49 +183,49 @@ struct GlideHome: View {
     }
 
     private var title: String {
-        if reconnect != nil { return "Getting ready…" }
+        if reconnect != nil { return "جارٍ التجهيز…" }
         if live.connected {
             if let issue = live.issue { return issue.title }
-            if live.paused { return "Paused" }
-            if live.speech.playing { return "Speaking" }
-            if live.quietInput { return "No sound detected" }
+            if live.paused { return "متوقف مؤقتاً" }
+            if live.speech.playing { return "جارٍ التحدث" }
+            if live.quietInput { return "لم يتم رصد صوت" }
             if let note = live.note {
                 switch note.kind {
-                case .reply: return "Reply"
-                case .done: return "Done"
-                case .help: return "Needs help"
-                case .progress: return "Working"
+                case .reply: return "الرد"
+                case .done: return "تم"
+                case .help: return "يحتاج إلى مساعدتك"
+                case .progress: return "جارٍ التنفيذ"
                 }
             }
-            return live.audioReady ? "Listening" : "Connecting…"
+            return live.audioReady ? "أستمع إليك" : "جارٍ الاتصال…"
         }
-        if live.active { return "Connecting…" }
-        if account.busy { return account.code.isEmpty ? "Connecting…" : "Approve on OpenAI" }
-        if showVPNWarning { return "Check your connection" }
-        if !account.signedIn { return "Connect ChatGPT" }
-        if account.checkingAccess || needsInitialCheck { return "Checking Skydive access…" }
-        if resumingSetup { return "Finish phone setup" }
-        if connectedBeforeSetup { return "ChatGPT connected" }
-        if account.skydiveAccessDenied { return "Session declined" }
-        if account.availability == .unavailable { return "Skydive unavailable" }
-        if account.needsAccessDecision { return "Couldn’t verify access" }
-        return canStart ? "Ready to dive?" : "Connect this iPhone"
+        if live.active { return "جارٍ الاتصال…" }
+        if account.busy { return account.code.isEmpty ? "جارٍ الاتصال…" : "الموافقة في OpenAI" }
+        if showVPNWarning { return "تحقق من اتصالك" }
+        if !account.signedIn { return "ربط ChatGPT" }
+        if account.checkingAccess || needsInitialCheck { return "جارٍ التحقق من صلاحية Skydive…" }
+        if resumingSetup { return "أكمل إعداد الهاتف" }
+        if connectedBeforeSetup { return "تم ربط ChatGPT" }
+        if account.skydiveAccessDenied { return "تم رفض الجلسة" }
+        if account.availability == .unavailable { return "Skydive غير متاح" }
+        if account.needsAccessDecision { return "تعذّر التحقق من الصلاحية" }
+        return canStart ? "جاهز للتحكم الذكي؟" : "ربط هذا الآيفون"
     }
     private var subtitle: String {
-        if reconnect != nil { return "Keep your iPhone upright while SkyPhone connects." }
+        if reconnect != nil { return "أبقِ الآيفون بالوضع العمودي أثناء الاتصال." }
         if showVPNWarning { return model.vpnRecoveryHint }
         if resumingSetup { return recovery.guidance }
         if let issue = live.issue { return issue.hint }
         if live.active { return live.quietInput || live.paused ? live.message : live.note?.text ?? live.message }
         if account.busy {
-            if account.code.isEmpty { return "Finish signing in with OpenAI." }
-            return copied ? "Paste the code on OpenAI’s page and approve. Tap Done to return." : "Copy the code and open OpenAI in one tap."
+            if account.code.isEmpty { return "أكمل تسجيل الدخول إلى OpenAI." }
+            return copied ? "ألصق الرمز في صفحة OpenAI ووافق، ثم اضغط تم للعودة." : "انسخ الرمز وافتح OpenAI بضغطة واحدة."
         }
         if !account.signedIn {
-            return canStart ? "Choose the account you want to use with SkyPhone." : "Sign in to check your Skydive access."
+            return canStart ? "اختر الحساب الذي تريد استخدامه مع SkyPhone." : "سجّل الدخول للتحقق من صلاحية Skydive."
         }
-        if connectedBeforeSetup { return "Set up phone control to start using voice commands." }
-        if account.checkingAccess || needsInitialCheck { return "Your screen and microphone are off." }
+        if connectedBeforeSetup { return "أعدّ التحكم بالهاتف لاستخدام الأوامر الصوتية." }
+        if account.checkingAccess || needsInitialCheck { return "الشاشة والميكروفون متوقفان." }
         if account.skydiveAccessDenied {
             switch account.denialCheck {
             case .unavailable: return "Skydive isn’t available for this account right now. Switch accounts or check again later."
@@ -207,22 +244,22 @@ struct GlideHome: View {
         if account.needsAccessDecision {
             return "Check your connection and try again. If you continue, SkyPhone will verify access when you start a session."
         }
-        return canStart ? "ChatGPT can hear you and see your screen during a session." : "Set up screen sharing and touch control."
+        return canStart ? "يمكن لـChatGPT سماعك ورؤية شاشتك أثناء الجلسة." : "أعدّ مشاركة الشاشة والتحكم باللمس."
     }
     private var showsReply: Bool {
         live.active && live.note != nil && live.issue == nil && !live.quietInput && !live.paused
     }
 
     private var actionTitle: String {
-        if reconnect != nil { return "Cancel" }
-        if account.busy { return "Cancel sign-in" }
-        if !account.signedIn { return "Continue with ChatGPT" }
-        if account.checkingAccess || needsInitialCheck { return "Checking access…" }
-        if account.skydiveAccessDenied { return "Check access again" }
-        if account.availability == .unavailable { return "Switch ChatGPT account" }
-        if account.needsAccessDecision { return "Check again" }
-        if recovery != .none { return "Resume setup" }
-        return canStart ? "Start sharing" : "Set up phone control"
+        if reconnect != nil { return "إلغاء" }
+        if account.busy { return "إلغاء تسجيل الدخول" }
+        if !account.signedIn { return "المتابعة باستخدام ChatGPT" }
+        if account.checkingAccess || needsInitialCheck { return "جارٍ التحقق من الوصول…" }
+        if account.skydiveAccessDenied { return "إعادة التحقق من الصلاحية" }
+        if account.availability == .unavailable { return "تبديل حساب ChatGPT" }
+        if account.needsAccessDecision { return "إعادة التحقق" }
+        if recovery != .none { return "متابعة الإعداد" }
+        return canStart ? "بدء المشاركة" : "إعداد التحكم بالهاتف"
     }
 
     private func handleShortcut() {
@@ -449,7 +486,7 @@ struct GlideHome: View {
                 Button {
                     if live.paused { live.resumeFromButton(model) } else { live.pause() }
                 } label: {
-                    Label(live.needsUnmute ? "Unmute and resume" : live.paused ? "Resume" : "Pause",
+                    Label(live.needsUnmute ? "Unmute and resume" : live.paused ? "استئناف" : "إيقاف مؤقت",
                           systemImage:live.paused ? "play.fill" : "pause.fill")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal,20).padding(.vertical,10)
@@ -461,14 +498,14 @@ struct GlideHome: View {
             Button {
                 live.stop(allowCellularRestart:true)
             } label: {
-                Label("Stop",systemImage:"stop.fill")
+                Label("إيقاف",systemImage:"stop.fill")
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal,20).padding(.vertical,10)
                     .frame(minWidth:100,minHeight:46)
                     .background(blue.opacity(0.08),in:Capsule())
                     .contentShape(Capsule())
             }
-            .accessibilityLabel("Stop session")
+            .accessibilityLabel("إنهاء الجلسة")
         }
         .buttonStyle(.plain)
     }
@@ -478,20 +515,20 @@ struct GlideHome: View {
             let compact = geo.size.height < 690 || textSize >= .xxLarge
             let replySpacing = compact ? 20.0 : min(56,geo.size.height * 0.07)
             let prioritizeVPNCheck = showVPNWarning && account.signedIn && model.possibleVPNConflict
-            let primaryTitle = prioritizeVPNCheck ? (model.checkingVPN ? "Checking…" : "Check again") : actionTitle
+            let primaryTitle = prioritizeVPNCheck ? (model.checkingVPN ? "جارٍ التحقق…" : "إعادة التحقق") : actionTitle
             let content = VStack(spacing:0) {
-                HStack(spacing:7) { Image("SkydiveMark").resizable().frame(width:23,height:23); Text("SkyPhone") }.font(.title2.bold()).padding(.top,compact ? 16 : 26)
+                HStack(spacing:8) { Image(systemName:"sparkle.magnifyingglass").foregroundStyle(proAccent); Text("SkyPhone AI").fontWeight(.bold); Text("PRO").font(.caption2.weight(.heavy)).foregroundStyle(proAccent) }.font(.title2).padding(.top,compact ? 16 : 26)
                     .frame(maxWidth:.infinity)
                     .overlay(alignment:.topLeading) {
                         if account.signedIn {
                             Button { inbox.open() } label: {
                                 Image(systemName:"bubble.left.and.text.bubble.right").font(.title3).padding(12)
-                            }.accessibilityLabel("Replies").padding(.top,14).disabled(reconnect != nil)
+                            }.accessibilityLabel("الردود").padding(.top,14).disabled(reconnect != nil)
                         } else if choosingLogin {
                             Button { showSignInDetails = true } label: {
                                 Image(systemName:"info.circle").font(.title3)
                                     .frame(width:44,height:44).contentShape(Rectangle())
-                            }.accessibilityLabel("About sign-in").padding(.top,14)
+                            }.accessibilityLabel("حول تسجيل الدخول").padding(.top,14)
                         }
                     }
                     .overlay(alignment:.topTrailing) {
@@ -499,7 +536,7 @@ struct GlideHome: View {
                             Image(systemName:"gearshape").font(.title3)
                                 .frame(width:44,height:44)
                                 .contentShape(Rectangle())
-                        }.accessibilityLabel("Settings")
+                        }.accessibilityLabel("الإعدادات")
                         .padding(.top,14).disabled(account.busy || account.checkingAccess || reconnect != nil)
                     }
                 if !showsReply {
@@ -577,7 +614,7 @@ struct GlideHome: View {
                 if account.signedIn && account.skydiveAccessDenied && !account.busy &&
                     !live.active && reconnect == nil {
                     Link(
-                        "See who can use Skydive",
+                        "معرفة الحسابات المدعومة",
                         destination: URL(string:"https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows")!
                     )
                     .font(.subheadline.weight(.semibold))
@@ -585,12 +622,12 @@ struct GlideHome: View {
                 }
                 if let update = live.unreadUpdate {
                     Button(action:openLiveReply) {
-                        Label(update.kind == .help ? "Review help request" : "Read latest reply",
+                        Label(update.kind == .help ? "مراجعة طلب المساعدة" : "قراءة آخر رد",
                               systemImage:"envelope.badge.fill")
                     }.buttonStyle(.bordered).padding(.top,10)
                 }
                 if live.active && returnedFromSession && (!alwaysNotify || !live.bannersAvailable) {
-                    Button("Not seeing notifications?") { showNotifications = true }
+                    Button("هل الإشعارات لا تظهر؟") { showNotifications = true }
                         .font(.subheadline).padding(.top,8)
                 }
                 if !account.code.isEmpty {
@@ -601,7 +638,7 @@ struct GlideHome: View {
                         copied = true
                         page = ApprovalPage(url:URL(string:"https://auth.openai.com/codex/device")!)
                     } label: {
-                        Label("Copy code & open OpenAI",systemImage:"doc.on.doc")
+                        Label("نسخ الرمز وفتح OpenAI",systemImage:"doc.on.doc")
                     }.buttonStyle(.borderedProminent)
                 } else if account.busy || account.checkingAccess {
                     ProgressView().padding(.top,16)
@@ -619,13 +656,16 @@ struct GlideHome: View {
                         Text(live.message).font(.subheadline).foregroundStyle(.secondary).padding(.top,14)
                     }
                 }
-                Spacer(minLength:compact ? 16 : 40)
+                if !live.active && !account.busy && reconnect == nil && cellularStep == nil {
+                    proDashboard.padding(.top,20)
+                }
+                Spacer(minLength:compact ? 16 : 28)
                 if connectedBeforeSetup || resumingSetup {
-                    Label("Your screen and microphone are off.",systemImage:"lock.fill")
+                    Label("الشاشة والميكروفون متوقفان.",systemImage:"lock.fill")
                         .font(.footnote).foregroundStyle(ink.opacity(0.75)).padding(.bottom,20)
                 }
                 if live.speech.playing {
-                    Button("Stop speaking") { live.speech.interrupt() }.frame(minHeight:44)
+                    Button("إيقاف التحدث") { live.speech.interrupt() }.frame(minHeight:44)
                 } else if !live.active && account.signedIn && canStart && reconnect == nil && !showVPNWarning &&
                     !account.skydiveAccessDenied && !account.needsAccessDecision && !account.requiresAccessRecheck {
                     SpeakRepliesSwitch(speech: live.speech)
@@ -664,22 +704,22 @@ struct GlideHome: View {
                     }.buttonStyle(.plain).frame(maxWidth:380)
                     .disabled(account.checkingAccess || needsInitialCheck || (prioritizeVPNCheck && model.checkingVPN))
                     if prioritizeVPNCheck {
-                        Button("Try anyway") { beginSharing(fromShortcut:false) }
+                        Button("المحاولة على أي حال") { beginSharing(fromShortcut:false) }
                             .frame(minHeight:44)
                     } else if account.skydiveAccessDenied && !account.checkingAccess && !account.busy {
-                        Button("Switch ChatGPT account") {
+                        Button("تبديل حساب ChatGPT") {
                             SkyPhoneAnalytics.gate(.blocked, reason:.accessDenied)
                             confirmAccountSwitch = true
                         }.frame(minHeight:44)
                     } else if account.needsAccessDecision && !account.checkingAccess {
                         if account.availability == .unavailable {
-                            Button("Check again") { Task { await checkAccess(.retry) } }
+                            Button("إعادة التحقق") { Task { await checkAccess(.retry) } }
                                 .frame(minHeight:44)
                         } else if account.requiresAccessRecheck || account.accessFailure == .unauthorized {
-                            Button("Switch ChatGPT account") { confirmAccountSwitch = true }
+                            Button("تبديل حساب ChatGPT") { confirmAccountSwitch = true }
                                 .frame(minHeight:44)
                         } else {
-                            Button("Continue without checking") {
+                            Button("المتابعة بدون التحقق") {
                                 account.continueWithoutCheck()
                                 if !canStart { setup = true }
                             }.frame(minHeight:44)
@@ -687,35 +727,35 @@ struct GlideHome: View {
                     }
                 }
                 if !live.active && choosingLogin {
-                    Button("Sign in with a code instead") { startLogin(usingCode:true) }
+                    Button("تسجيل الدخول برمز بدلاً من ذلك") { startLogin(usingCode:true) }
                         .font(.subheadline).frame(minHeight:44).padding(.top,8)
                     if canStart {
-                        Button("Test phone control") { localTest = true }.frame(minHeight:44)
+                        Button("اختبار التحكم بالهاتف") { localTest = true }.frame(minHeight:44)
                     }
                 } else if offerSessionTest {
-                    Button("Test phone control") { self.localTest = true }
+                    Button("اختبار التحكم بالهاتف") { self.localTest = true }
                         .frame(minHeight:44)
                         .accessibilityIdentifier("session.testPhoneControl")
                 } else if connectedBeforeSetup {
-                    Button("Use a different account") { confirmAccountSwitch = true }.frame(minHeight:44)
+                    Button("استخدام حساب مختلف") { confirmAccountSwitch = true }.frame(minHeight:44)
                 }
                 if !live.active && reconnect == nil && account.signedIn && canStart {
-                    Button("How to share your screen") { sharingGuide = true }.font(.footnote)
+                    Button("كيفية مشاركة الشاشة") { sharingGuide = true }.font(.footnote)
                 }
                 if live.streaming {
-                    Label(live.speech.speakerMuted ? "Sharing screen · Microphone paused" : "Sharing screen and microphone with OpenAI",systemImage:"dot.radiowaves.left.and.right")
+                    Label(live.speech.speakerMuted ? "مشاركة الشاشة · الميكروفون متوقف" : "مشاركة الشاشة والميكروفون مع OpenAI",systemImage:"dot.radiowaves.left.and.right")
                         .font(.footnote).foregroundStyle(ink.opacity(0.75)).padding(.top,18)
                 } else if !live.active && account.signedIn && canStart && reconnect == nil && !account.skydiveAccessDenied && !account.needsAccessDecision {
                     if showAccessConfirmation && live.issue == nil && !showVPNWarning {
                         accessConfirmation.padding(.top,18).transition(.opacity)
                     } else {
-                        Text(live.issue == nil && !showVPNWarning ? "Pause or stop anytime" : "ChatGPT can hear you and see your screen during a session.").font(.footnote).foregroundStyle(ink.opacity(0.67))
+                        Text(live.issue == nil && !showVPNWarning ? "يمكنك الإيقاف المؤقت أو إنهاء الجلسة في أي وقت" : "يمكن لـChatGPT سماعك ورؤية شاشتك أثناء الجلسة.").font(.footnote).foregroundStyle(ink.opacity(0.67))
                             .padding(.top,18)
                     }
                 }
                 Color.clear.frame(height:compact ? 12 : 30).accessibilityHidden(true)
             }.padding(.horizontal,24)
-            if offerSessionTest || choosingLogin || resumingSetup || connectedBeforeSetup || account.skydiveAccessDenied || account.needsAccessDecision || showVPNWarning || textSize.isAccessibilitySize || (UIDevice.current.userInterfaceIdiom == .pad && compact) {
+            if !live.active || offerSessionTest || choosingLogin || resumingSetup || connectedBeforeSetup || account.skydiveAccessDenied || account.needsAccessDecision || showVPNWarning || textSize.isAccessibilitySize || (UIDevice.current.userInterfaceIdiom == .pad && compact) {
                 ScrollView { content.frame(minHeight:geo.size.height) }
                     .scrollBounceBehavior(.basedOnSize)
             } else {
@@ -731,15 +771,14 @@ struct GlideHome: View {
             withAnimation(reduceMotion ? nil : .spring(duration:0.3,bounce:0.18)) {
                 showAccessConfirmation = true
             }
-            AccessibilityNotification.Announcement("Skydive access confirmed").post()
+            AccessibilityNotification.Announcement("تم تأكيد صلاحية Skydive").post()
             do { try await Task.sleep(for:.seconds(2)) } catch { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration:0.25)) {
                 showAccessConfirmation = false
             }
         }
         .multilineTextAlignment(.center).foregroundStyle(ink).tint(blue)
-        .background(LinearGradient(colors:[Color(red:0.88,green:0.94,blue:1),Color(red:0.98,green:0.99,blue:1)],startPoint:.top,endPoint:.bottom).ignoresSafeArea())
-        .preferredColorScheme(.light)
+        .background(LinearGradient(colors:[proBackground, colorScheme == .dark ? Color(red:0.10,green:0.16,blue:0.24) : .white],startPoint:.topLeading,endPoint:.bottomTrailing).ignoresSafeArea())
         .accessibilityHidden(vpnChoice.presented || cellularStep != nil)
         .allowsHitTesting(!vpnChoice.presented && cellularStep == nil)
         .overlay {
@@ -804,13 +843,13 @@ struct GlideHome: View {
             NavigationStack {
                 ScrollView {
                     VStack(alignment:.leading,spacing:18) {
-                        Text("SkyPhone is an unofficial app. OpenAI may ask you to approve Codex access.")
-                        Text("SkyPhone checks your Skydive access and saves your sign-in in Keychain until you sign out.")
-                        Text("Signing in doesn’t share your screen or turn on your microphone.")
+                        Text("SkyPhone تطبيق غير رسمي. قد تطلب OpenAI الموافقة على وصول Codex.")
+                        Text("يتحقق SkyPhone من صلاحية Skydive ويحفظ الدخول في سلسلة المفاتيح حتى تسجيل الخروج.")
+                        Text("تسجيل الدخول لا يشارك الشاشة ولا يشغّل الميكروفون.")
                     }.frame(maxWidth:.infinity,alignment:.leading).padding(24)
                 }
-                .navigationTitle("About sign-in").navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("Done") { showSignInDetails = false } }
+                .navigationTitle("حول تسجيل الدخول").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("تم") { showSignInDetails = false } }
             }.presentationBackground(Color(uiColor:.systemBackground))
             .presentationDetents([.medium,.large])
         }
@@ -820,10 +859,10 @@ struct GlideHome: View {
                     Text(verbatim:reply.text).privacySensitive().multilineTextAlignment(.leading)
                         .frame(maxWidth:.infinity,alignment:.leading).padding()
                 }.navigationTitle("SkyPhone").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { Button("Done") { expandedReply = nil } }
+                    .toolbar { Button("تم") { expandedReply = nil } }
                     .safeAreaInset(edge:.bottom) {
                         if live.active {
-                            Button("Stop session") {
+                            Button("إنهاء الجلسة") {
                                 live.stop()
                                 expandedReply = nil
                             }.padding()
@@ -834,8 +873,14 @@ struct GlideHome: View {
         .sheet(isPresented:$showNotifications) {
             NavigationStack {
                 SessionNotifications()
-                    .toolbar { Button("Done") { showNotifications = false } }
+                    .toolbar { Button("تم") { showNotifications = false } }
             }.presentationDetents([.medium,.large])
+        }
+        .sheet(isPresented:$chessShortcut) {
+            NavigationStack { ChessPracticePro().toolbar { Button("تم") { chessShortcut = false } } }
+        }
+        .sheet(isPresented:$controlShortcut) {
+            NavigationStack { ScrollView { GlidePanel(model:model).padding() }.navigationTitle("التحكم الذكي").toolbar { Button("تم") { controlShortcut = false } } }
         }
         .sheet(isPresented:$settings) {
             SkydiveSettings(model:model,account:account,live:live)
@@ -863,7 +908,7 @@ struct GlideHome: View {
             ApprovalBrowser(url:browser.url).ignoresSafeArea()
         }
         .alert("Switch ChatGPT account?",isPresented:$confirmAccountSwitch) {
-            Button("Sign out",role:.destructive) {
+            Button("تسجيل الخروج",role:.destructive) {
                 do {
                     try account.logout()
                     shortcutConsent = false
@@ -872,9 +917,9 @@ struct GlideHome: View {
                     problem = error.localizedDescription
                 }
             }
-            Button("Cancel",role:.cancel) {}
+            Button("إلغاء",role:.cancel) {}
         } message: {
-            Text("Sign out, then connect an account with access to Skydive on ChatGPT.")
+            Text("سجّل الخروج ثم اربط حساباً يدعم Skydive في ChatGPT.")
         }
         .sheet(isPresented:$explainNotifications) {
             NavigationStack {
@@ -885,10 +930,10 @@ struct GlideHome: View {
             }
         }
         .alert("Allow sharing from the Start SkyPhone shortcut?",isPresented:$share) {
-            Button("Start listening") { SkyPhoneAnalytics.gate(.consent); shortcutConsent = true; startSession() }
-            Button("Cancel",role:.cancel) { SkyPhoneAnalytics.gate(.blocked, reason:.sharingCancelled) }
+            Button("بدء الاستماع") { SkyPhoneAnalytics.gate(.consent); shortcutConsent = true; startSession() }
+            Button("إلغاء",role:.cancel) { SkyPhoneAnalytics.gate(.blocked, reason:.sharingCancelled) }
         } message: {
-            Text("Each shortcut run asks you to approve screen sharing. Once approved, OpenAI receives your microphone and entire screen, including visible notifications, until you pause or stop.")
+            Text("في كل تشغيل للاختصار يُطلب منك الموافقة على مشاركة الشاشة. عند الموافقة، تتلقى OpenAI الميكروفون والشاشة بالكامل، بما فيها الإشعارات الظاهرة، حتى الإيقاف المؤقت أو إنهاء الجلسة.")
         }
         .onChange(of:SkydiveLaunch.shared.pending,initial:true) { _,_ in handleShortcut() }
         .onChange(of:phase,initial:true) { _, phase in
@@ -942,6 +987,7 @@ private struct SkydiveSettings: View {
     let live: GlideLive
     @Environment(\.dismiss) private var dismiss
     @AppStorage("skydive.shareConsent.v2") private var shortcutConsent = false
+    @AppStorage("pro.appearance") private var appearance = "system"
     @State private var confirmSignOut = false
     @State private var enteringReviewCode = false
     @State private var incorrectReviewCode = false
@@ -980,66 +1026,73 @@ private struct SkydiveSettings: View {
     var body: some View {
         NavigationStack {
             Form {
-                if live.streaming {
-                    Section {
-                        Label("Sharing screen and microphone with OpenAI",systemImage:"dot.radiowaves.left.and.right")
+                Section("المظهر") {
+                    Picker("نمط العرض", selection:$appearance) {
+                        Text("حسب النظام").tag("system")
+                        Text("فاتح").tag("light")
+                        Text("داكن").tag("dark")
                     }
                 }
-                Section("Pro tools") {
+                if live.streaming {
+                    Section {
+                        Label("مشاركة الشاشة والميكروفون مع OpenAI",systemImage:"dot.radiowaves.left.and.right")
+                    }
+                }
+                Section("أدوات Pro") {
                     NavigationLink { ChessPracticePro() } label: {
-                        settingLabel("Chess practice · Stockfish", icon: "checkerboard.rectangle", color: .green)
+                        settingLabel("تدريب الشطرنج · Stockfish", icon: "checkerboard.rectangle", color: .green)
                     }.disabled(live.active)
                 }
                 Section {
                     Button { destination = .phone } label: {
-                        settingLabel("Phone control", icon: "iphone", color: .blue, disclosure: true)
+                        settingLabel("التحكم بالهاتف", icon: "iphone", color: .blue, disclosure: true)
                     }
                     .buttonStyle(.plain)
                     .disabled(live.active || account.skydiveAccessDenied || account.needsAccessDecision ||
                               account.needsInitialCheck(returning:returning))
                     NavigationLink {
                         Form {
-                            Section("Set up the Action Button") {
-                                Text("1. Open iPhone Settings and choose Action Button.")
-                                Text("2. Swipe to Shortcut, then tap Choose a Shortcut.")
-                                Text("3. Search for Start SkyPhone and select it.")
+                            Section("إعداد زر الإجراءات") {
+                                Text("1. افتح إعدادات الآيفون واختر زر الإجراءات.")
+                                Text("2. انتقل إلى الاختصار ثم اختر تحديد اختصار.")
+                                Text("3. ابحث عن Start SkyPhone واختره.")
                             }
                             Section {
-                                Text("Press and hold the Action Button to open SkyPhone. Unlock your iPhone if asked.")
+                                Text("اضغط مطولاً زر الإجراءات لفتح SkyPhone. افتح قفل الآيفون إذا طُلب منك ذلك.")
                                 Text("Once set up, this starts sharing your screen and microphone with OpenAI. The shortcut asks for confirmation the first time.")
                             }
-                        }.navigationTitle("Action Button")
+                        }.navigationTitle("زر الإجراءات")
                     } label: {
-                        settingLabel("Action Button", icon: "button.vertical.left.press", color: .indigo)
+                        settingLabel("زر الإجراءات", icon: "button.vertical.left.press", color: .indigo)
                     }
                     Button { destination = .usage } label: {
-                        settingLabel("Usage & history", icon: "chart.bar.fill", color: .teal, disclosure: true)
+                        settingLabel("الاستخدام والسجل", icon: "chart.bar.fill", color: .teal, disclosure: true)
                     }
                     .buttonStyle(.plain)
                 } header: {
-                    Text("General")
+                    Text("عام")
                 } footer: {
                     if live.active {
-                        Text("Stop the session to use phone control, run device tests, or sign out.")
+                        Text("أوقف الجلسة لاستخدام التحكم أو فحوص الجهاز أو تسجيل الخروج.")
                     }
                 }
                 Section {
                     NavigationLink { SessionNotifications() } label: {
-                        settingLabel("Notifications", icon: "bell.fill", color: .red)
+                        settingLabel("الإشعارات", icon: "bell.fill", color: .red)
                     }
                     NavigationLink { MicrophoneCheck() } label: {
-                        settingLabel("Test microphone", icon: "mic.fill", color: .pink)
+                        settingLabel("اختبار الميكروفون", icon: "mic.fill", color: .pink)
                     }
                     .disabled(live.active)
                     Button { destination = .tapCheck } label: {
-                        settingLabel("Test phone control", icon: "iphone.gen3.radiowaves.left.and.right", color: .blue, disclosure: true)
+                        settingLabel("اختبار التحكم بالهاتف", icon: "iphone.gen3.radiowaves.left.and.right", color: .blue, disclosure: true)
                     }
                     .buttonStyle(.plain)
                     .disabled(live.active)
                 } header: {
-                    Text("Device checks")
+                    Text("فحص الجهاز")
                 } footer: {
-                    Text("Test screen capture and one tap inside SkyPhone over the local VPN. No ChatGPT session is started.")
+                    Text("اختبر التقاط الشاشة ولمسة واحدة داخل SkyPhone باستخدام VPN المحلي، دون بدء جلسة ChatGPT.")
                 }
                 Section("Clipboard") {
                     Text("To paste longer text or emoji, SkyPhone saves what you copied briefly on this iPhone. It tries to put it back unless you copy something new.")
@@ -1055,7 +1108,7 @@ private struct SkydiveSettings: View {
                         }
                     }
                     Section {
-                        Button("Sign out",role:.destructive) { confirmSignOut = true }
+                        Button("تسجيل الخروج",role:.destructive) { confirmSignOut = true }
                             .disabled(live.active)
                     }
                 }
@@ -1072,7 +1125,7 @@ private struct SkydiveSettings: View {
                         NavigationLink {
                             SendFeedback(endpoint: endpoint, pairingSummary: model.pairingSummary)
                         } label: {
-                            settingLabel("Send Feedback", icon: "bubble.left.fill", color: .indigo)
+                            settingLabel("إرسال ملاحظات", icon: "bubble.left.fill", color: .indigo)
                         }
                     }
                 }
@@ -1092,7 +1145,7 @@ private struct SkydiveSettings: View {
                         .buttonStyle(.borderless)
                         .accessibilityLabel("SkyPhone website")
                         Text("Version \(version) · Build \(build)")
-                        Text("An unofficial client for personal use.")
+                        Text("تطبيق غير رسمي للاستخدام الشخصي.")
                     }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -1107,8 +1160,8 @@ private struct SkydiveSettings: View {
                     .background(Color(uiColor: .systemGroupedBackground))
                     .ignoresSafeArea()
             }
-            .navigationTitle("Settings")
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationTitle("الإعدادات")
+            .toolbar { Button("تم") { dismiss() } }
             .sheet(item:$destination) { item in
                 switch item {
                 case .phone: NavigationStack { PhoneSetup(model:model) }
@@ -1128,19 +1181,19 @@ private struct SkydiveSettings: View {
                     }
                     reviewCode = ""
                 }
-                Button("Cancel",role:.cancel) { reviewCode = "" }
+                Button("إلغاء",role:.cancel) { reviewCode = "" }
             }
             .alert("Incorrect review code",isPresented:$incorrectReviewCode) {
-                Button("OK",role:.cancel) {}
+                Button("موافق",role:.cancel) {}
             }
             .confirmationDialog("Sign out of SkyPhone?",isPresented:$confirmSignOut,titleVisibility:.visible) {
-                Button("Sign out",role:.destructive) {
+                Button("تسجيل الخروج",role:.destructive) {
                     do { try account.logout(); shortcutConsent = false; dismiss() }
                     catch { logoutError = true }
                 }
             }
             .alert("Couldn’t sign out",isPresented:$logoutError) {
-                Button("OK",role:.cancel) {}
+                Button("موافق",role:.cancel) {}
             } message: { Text("Unlock your iPhone and try again.") }
         }
         .multilineTextAlignment(.leading)
@@ -1216,7 +1269,7 @@ private struct RunDetails: View {
                             }
                         } else if measuring && selected == 0 { Text("Checking account change…").foregroundStyle(.secondary) }
                         else { Text("No comparable usage readings yet.").foregroundStyle(.secondary) }
-                    } header: { Text("Estimated usage") }
+                    } header: { Text("الاستخدام التقديري") }
                     footer: { Text("Based on account changes during the run. Other sessions, rounding and delayed updates can affect this estimate.") }
 
                     if let perf = run.performance {
@@ -1255,7 +1308,7 @@ private struct RunDetails: View {
                             LabeledContent("Wait commands",value:String(format:"%.2f s",Double(perf.sleepMs)/1000))
                             LabeledContent("Average frame processing",value:"\(perf.renderMs/max(1,perf.rendered)) ms")
                             LabeledContent("Duplicate frames skipped",value:String(perf.skipped))
-                        } header: { Text("Performance") }
+                        } header: { Text("الأداء") }
                         footer: { Text("Frame processing includes resizing and duplicate checks. Input timing excludes startup and the final voice reply.") }
                     }
                     Section("Session") {
@@ -1271,7 +1324,7 @@ private struct RunDetails: View {
                             if let ms = run.errorQueueMs { LabeledContent("Error queued",value:"\(ms) ms") }
                         }
                         LabeledContent("Duration",value:"\(run.durationMs/1000) s")
-                        if let ms = run.phoneSetupMs { LabeledContent("Phone setup",value:"\(ms) ms") }
+                        if let ms = run.phoneSetupMs { LabeledContent("إعداد الهاتف",value:"\(ms) ms") }
                         if let ms = run.firstSoundMs { LabeledContent("Start to first sound",value:"\(ms) ms") }
                         if let ms = run.connectionMs { LabeledContent("Live connection",value:"\(ms) ms") }
                         LabeledContent("Audio interruptions",value:String(run.interruptions))
@@ -1287,9 +1340,9 @@ private struct RunDetails: View {
                         }
                     }
                     Section {
-                        Button("Delete history",role:.destructive) { confirmDelete = true }
+                        Button("حذف السجل",role:.destructive) { confirmDelete = true }
                             .confirmationDialog("Delete all local session reports?",isPresented:$confirmDelete,titleVisibility:.visible) {
-                                Button("Delete all reports",role:.destructive) {
+                                Button("حذف جميع التقارير",role:.destructive) {
                                     do { try diagnostics.delete(); dismiss() } catch { failed = true }
                                 }
                             }
@@ -1298,10 +1351,10 @@ private struct RunDetails: View {
                         Text("The last 20 runs stay on this iPhone. Reports contain timing and action categories, never screenshots, audio, typed text or replies.")
                     }
                 } else {
-                    Text("No report yet. Your next live session will save a report here.")
+                    Text("لا يوجد تقرير بعد. ستُحفظ نتائج جلستك التالية هنا.")
                 }
             }
-            .navigationTitle("Usage & history")
+            .navigationTitle("الاستخدام والسجل")
             .task {
                 history = diagnostics.history()
                 usage = await account.usage()
@@ -1311,7 +1364,7 @@ private struct RunDetails: View {
                 measuring = false
             }
             .refreshable { usage = await account.usage() }
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { Button("تم") { dismiss() } }
         }
     }
 }
@@ -1377,7 +1430,7 @@ private struct PhoneTapCheck: View {
                     }
                     .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.3), value: passed)
                     VStack(spacing: 8) {
-                        Text(passed ? "Test passed" : "Check screen and touch")
+                        Text(passed ? "نجح الاختبار" : "فحص الشاشة واللمس")
                             .font(.title.bold())
                         if !passed {
                             Text(running ? "SkyPhone reads this code automatically. There’s nothing to enter."
@@ -1403,14 +1456,14 @@ private struct PhoneTapCheck: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 12) {
-                    Text("Screen capture stays on this iPhone. This test uses the local VPN without starting ChatGPT.")
+                    Text("تبقى لقطة الشاشة على هذا الآيفون. يستخدم هذا الفحص VPN المحلي دون تشغيل ChatGPT.")
                         .foregroundStyle(.secondary).font(.footnote)
                     Button {
                         passed = false
                         interrupted = false
                         running = true
                     } label: {
-                        Text(running ? "Testing…" : (passed ? "Run again" : "Run test"))
+                        Text(running ? "Testing…" : (passed ? "إعادة الاختبار" : "تشغيل الاختبار"))
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 56)
                             .foregroundStyle(.white)
                             .background(Color(red: 0.14, green: 0.35, blue: 0.88), in: RoundedRectangle(cornerRadius: 20))
@@ -1424,9 +1477,9 @@ private struct PhoneTapCheck: View {
             }
             .background(LinearGradient(colors: [.cyan.opacity(0.12), .blue.opacity(0.06), .clear],
                                         startPoint: .top, endPoint: .bottom).ignoresSafeArea())
-            .navigationTitle("Test phone control")
+            .navigationTitle("اختبار التحكم بالهاتف")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() }.disabled(running) }
+            .toolbar { Button("تم") { dismiss() }.disabled(running) }
             .inlineVPNChoice(vpnChoice)
         }
         .interactiveDismissDisabled(running)

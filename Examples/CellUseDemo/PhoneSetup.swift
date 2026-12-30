@@ -59,7 +59,7 @@ struct PhoneSetup: View {
 
         var message: String {
             switch self {
-            case .checking: "Checking the local network…"
+            case .checking: "جارٍ فحص الشبكة المحلية…"
             case .visibleLocally: "SkyPhone is visible on the local network. Check Developer Mode in Settings."
             case .unavailable: "SkyPhone couldn’t start discovery. Check Wi-Fi and Local Network access before retrying."
             case .notVisible: "SkyPhone couldn’t find its pairing service. Check Wi-Fi and Local Network access before retrying."
@@ -131,44 +131,44 @@ struct PhoneSetup: View {
     private var title: String {
         switch stage {
         case .welcome:
-            if modeDisabled { "Turn on Developer Mode" }
-            else if recovery == .pairAgain { "Pair this iPhone again" }
-            else { returning ? "Reconnect your iPhone" : "Give SkyPhone control" }
-        case .reveal: discoveryStatus == .denied ? "Allow Local Network" : "Turn on Developer Mode"
-        case .preparingPairing: "Preparing to pair"
-        case .starting: "Setting up SkyPhone"
-        case .pair: "Pair this \(deviceName)"
+            if modeDisabled { "فعّل نمط المطور" }
+            else if recovery == .pairAgain { "أعد اقتران هذا الآيفون" }
+            else { returning ? "إعادة ربط الآيفون" : "ربط SkyPhone للتحكم" }
+        case .reveal: discoveryStatus == .denied ? "السماح بالشبكة المحلية" : "فعّل نمط المطور"
+        case .preparingPairing: "جارٍ التحضير للاقتران"
+        case .starting: "جارٍ إعداد SkyPhone"
+        case .pair: "اقتران \(deviceName)"
         case .pairing:
-            model.pairingAttempt?.phase == .saving ? "Saving pairing" :
-                (model.advertising ? "Approve in Settings" : "Starting pairing")
-        case .expired: model.pairingAttempt?.failure == .deviceLocked ? "Your device locked" : "Pairing timed out"
-        case .choose: "Which iPhone is this?"
-        case .finding: preparingImage ? "Preparing your iPhone" : "Checking your iPhone"
-        case .ready: "You’re all set"
-        case .failed: missingImage == nil ? "Let’s try again" : (preparationStep == nil ? "Prepare phone control" : "Preparation stopped")
+            model.pairingAttempt?.phase == .saving ? "حفظ الاقتران" :
+                (model.advertising ? "وافق من الإعدادات" : "بدء الاقتران")
+        case .expired: model.pairingAttempt?.failure == .deviceLocked ? "تم قفل الجهاز" : "انتهت مهلة الاقتران"
+        case .choose: "أي آيفون تستخدم؟"
+        case .finding: preparingImage ? "جارٍ تجهيز الآيفون" : "جارٍ فحص الآيفون"
+        case .ready: "تم الإعداد بنجاح"
+        case .failed: missingImage == nil ? "لنحاول مجدداً" : (preparationStep == nil ? "تجهيز التحكم بالهاتف" : "توقف التجهيز")
         }
     }
-    private var modeDetail: String { "\(appName) needs this to control your \(deviceName)." }
+    private var modeDetail: String { "يحتاج \(appName) إلى هذه الصلاحية للتحكم في \(deviceName)." }
     private var detail: String? {
         switch stage {
         case .welcome:
             if modeDisabled { return modeDetail }
             if recovery == .pairAgain { return recovery.guidance }
-            return returning ? "SkyPhone will use your saved pairing. Keep your iPhone unlocked and Wi-Fi on." : "SkyPhone needs a local connection to see your screen and tap for you. You choose when to share with OpenAI."
+            return returning ? "سيستخدم SkyPhone الاقتران المحفوظ. أبقِ الآيفون مفتوحاً وWi-Fi قيد التشغيل." : "يحتاج SkyPhone لاتصال محلي لرؤية الشاشة وتنفيذ اللمس. أنت تختار متى تشاركها مع OpenAI."
         case .reveal:
-            return discoveryStatus == .denied ? "SkyPhone needs access to find this iPhone." : modeDetail
+            return discoveryStatus == .denied ? "يحتاج SkyPhone إلى إذن العثور على الآيفون." : modeDetail
         case .preparingPairing: return nil
-        case .starting: return "Allow the requests from iOS. You may need to enter your iPhone passcode."
+        case .starting: return "وافق على طلبات iOS. قد تحتاج إلى إدخال رمز دخول الآيفون."
         case .pair: return nil
         case .pairing:
-            if model.pairingAttempt?.phase == .saving { return "Finishing the connection. Keep this iPhone unlocked." }
-            return !model.advertising ? "Wait until SkyPhone is visible in Settings." : nil
-        case .expired: return "Keep this \(deviceName) unlocked. Tap Retry pairing, then return to Settings → Privacy & Security → Developer Mode."
-        case .choose: return "Choose only the iPhone you’re holding."
+            if model.pairingAttempt?.phase == .saving { return "جارٍ إنهاء الاتصال. أبقِ الآيفون مفتوحاً." }
+            return !model.advertising ? "انتظر حتى يظهر SkyPhone في الإعدادات." : nil
+        case .expired: return "أبقِ \(deviceName) مفتوحاً. اضغط إعادة محاولة الاقتران، ثم ارجع إلى الإعدادات ← الخصوصية والأمان ← نمط المطور."
+        case .choose: return "اختر الآيفون الذي تستخدمه فقط."
         case .finding:
             if let phoneCheck { return phoneCheck.rawValue + "… Keep SkyPhone open and your iPhone unlocked." }
-            return preparingImage ? (preparationStep?.activity ?? "Connecting to your iPhone") + "… Keep this screen open and your iPhone unlocked." : "Keep Wi-Fi on. SkyPhone is checking the screen and touch controls."
-        case .ready: return "Your iPhone is connected. Screen sharing with OpenAI starts only when you start a live session."
+            return preparingImage ? (preparationStep?.activity ?? "Connecting to your iPhone") + "… Keep this screen open and your iPhone unlocked." : "أبقِ Wi-Fi مفعلاً. يتحقق SkyPhone من الشاشة والتحكم باللمس."
+        case .ready: return "الآيفون متصل. تبدأ مشاركة الشاشة مع OpenAI فقط عند بدء جلسة مباشرة."
         case .failed: return issue
         }
     }
@@ -200,7 +200,7 @@ struct PhoneSetup: View {
 
     @ViewBuilder private var reportButton: some View {
         if SendFeedback.endpoint != nil {
-            Button("Report setup issue") { showingFeedback = true }
+            Button("الإبلاغ عن مشكلة الإعداد") { showingFeedback = true }
         }
     }
 
@@ -253,10 +253,10 @@ struct PhoneSetup: View {
                     .padding(.horizontal,24).padding(.vertical,12)
             }
         }
-        .navigationTitle("Phone setup").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("إعداد الهاتف").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement:.cancellationAction) {
-                Button((busy && stage != .reveal) || stage == .choose ? "Cancel" : "Close") {
+                Button((busy && stage != .reveal) || stage == .choose ? "إلغاء" : "إغلاق") {
                     if stage == .pairing, model.pairing, !model.pairedNow {
                         model.pairingFailed(.cancelled, cancellationSource: .setupClosed)
                     }
@@ -271,13 +271,13 @@ struct PhoneSetup: View {
                 ToolbarItem(placement:.primaryAction) {
                     Menu {
                         if model.hasSession || model.agentRun != nil {
-                            Button("Other controls",systemImage:"slider.horizontal.3") { tools = true }
+                            Button("أدوات التحكم",systemImage:"slider.horizontal.3") { tools = true }
                         }
                         if model.hasSession || model.localConnection.status == .connected {
-                            Button("Disconnect",systemImage:"power",role:.destructive) { disconnect() }
+                            Button("قطع الاتصال",systemImage:"power",role:.destructive) { disconnect() }
                         }
                         if !model.devices.isEmpty {
-                            Button("Pair again",systemImage:"arrow.clockwise") { journey.record(.recovery(.pairAgain)); begin(forcePair:true) }
+                            Button("إعادة الاقتران",systemImage:"arrow.clockwise") { journey.record(.recovery(.pairAgain)); begin(forcePair:true) }
                         }
                     } label: { Image(systemName:"ellipsis.circle") }.accessibilityLabel("More options")
                 }
@@ -346,7 +346,7 @@ struct PhoneSetup: View {
                     SendFeedback(endpoint:endpoint, pairingSummary:setupReport, diagnostics:true)
                         .toolbar {
                             ToolbarItem(placement:.cancellationAction) {
-                                Button("Close") { showingFeedback = false }
+                                Button("إغلاق") { showingFeedback = false }
                             }
                         }
                 }
@@ -367,20 +367,20 @@ struct PhoneSetup: View {
                         Text("Optional Mac setup").font(.title.bold()).accessibilityAddTraits(.isHeader)
                         item("1.circle.fill","Connect your \(deviceName)","Connect by cable to a trusted Mac with Xcode installed. Tap Trust if prompted.")
                         item("2.circle.fill","Start pairing in Xcode","Choose Xcode → Open Developer Tool → Device Hub. Select your \(deviceName) and click Pair if shown.")
-                        item("3.circle.fill","Check Settings again","On your \(deviceName), reopen Settings → Privacy & Security and look for Developer Mode.")
+                        item("3.circle.fill","تحقق من الإعدادات مجدداً","On your \(deviceName), reopen Settings → Privacy & Security and look for Developer Mode.")
                         Link("Apple’s Developer Mode guide",destination:URL(string:"https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device")!)
                             .font(.subheadline.weight(.semibold)).frame(minHeight:44)
                     }.padding(24)
                 }
-                .navigationTitle("Developer Mode missing?").navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("Done") { showModeHelp = false } }
+                .navigationTitle("نمط المطور غير موجود؟").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("تم") { showModeHelp = false } }
             }.presentationDetents([.large])
         }
         .sheet(isPresented:$tools,onDismiss:{ stage = model.phoneReady ? .ready : .welcome }) {
             NavigationStack {
                 ScrollView { GlidePanel(model:model).padding() }
-                    .navigationTitle("Other controls").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { Button("Done") { tools = false } }
+                    .navigationTitle("أدوات التحكم").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("تم") { tools = false } }
             }
         }
     }
@@ -391,14 +391,14 @@ struct PhoneSetup: View {
             developerModeInstructions
         case .welcome, .starting:
             VStack(spacing:18) {
-                item("shield","External local VPN","Start your existing compatible local VPN first. Device IP: 10.7.0.1/32; Tunnel IP: 10.7.1.1/32. This build checks the route without creating a VPN profile.")
-                item("network","Local network","Tap Allow so SkyPhone can find this iPhone.")
+                item("shield","VPN محلي خارجي","شغّل VPN محلياً متوافقاً أولاً. عنوان الجهاز: 10.7.0.1/32، عنوان النفق: 10.7.1.1/32. تتحقق النسخة من الاتصال دون إنشاء ملف VPN.")
+                item("network","الشبكة المحلية","اضغط سماح حتى يتمكن SkyPhone من العثور على هذا الآيفون.")
             }.card()
         case .reveal where discoveryStatus == .denied:
             VStack(alignment:.leading,spacing:16) {
-                item("1.circle.fill","Turn on Local Network","Use the button below to open SkyPhone’s settings.")
+                item("1.circle.fill","فعّل الشبكة المحلية","استخدم الزر أدناه لفتح إعدادات SkyPhone.")
                 Divider()
-                item("2.circle.fill","Come back to SkyPhone","We’ll check again when you return.")
+                item("2.circle.fill","ارجع إلى SkyPhone","سنتحقق مجدداً عند عودتك.")
             }.card()
         case .reveal:
             developerModeInstructions
@@ -407,29 +407,29 @@ struct PhoneSetup: View {
         case .pair:
             Text("You’ll approve SkyPhone in Developer Mode on this \(deviceName).")
                 .multilineTextAlignment(.center)
-            primary("Start pairing") { retryWaitingPairing() }
+            primary("بدء الاقتران") { retryWaitingPairing() }
         case .pairing:
             if model.advertising && (waitingForPeer || model.pairingAttempt?.phase == .peerConnected) {
                 VStack(alignment:.leading,spacing:14) {
-                    item("1.circle.fill","Open Settings","Privacy & Security → Developer Mode")
+                    item("1.circle.fill","فتح الإعدادات","Privacy & Security → Developer Mode")
                     Divider()
                     item("2.circle.fill","Tap “Pair with \(model.pairingHostName)”","Approve the request. If iOS asks for a passcode, use the one you unlock this \(deviceName) with.")
                     Divider()
-                    item("3.circle.fill","Return to \(appName)","We’ll check the connection automatically.")
+                    item("3.circle.fill","ارجع إلى \(appName)","We’ll check the connection automatically.")
                 }.card()
                 if model.pairingAttempt?.phase == .peerConnected {
-                    Text("Finishing pairing…").font(.subheadline)
+                    Text("إكمال الاقتران…").font(.subheadline)
                 } else if waitingForPeer {
                     if handoff.offerHelp {
                         Text("Still waiting for approval. If the pairing option is missing, restart pairing here.")
                             .font(.subheadline).foregroundStyle(.secondary)
-                        Button("Restart pairing", action: restartWaitingPairing)
+                        Button("إعادة بدء الاقتران", action: restartWaitingPairing)
                             .buttonStyle(.bordered).controlSize(.large)
                     }
                     Menu {
-                        Button("Developer Mode missing?") { retryDiscovery(.pairingModeMissing) }
+                        Button("نمط المطور غير موجود؟") { retryDiscovery(.pairingModeMissing) }
                         if !handoff.offerHelp {
-                            Button("Restart pairing", action: restartWaitingPairing)
+                            Button("إعادة بدء الاقتران", action: restartWaitingPairing)
                         }
                     } label: {
                         Label("Pairing help",systemImage:"questionmark.circle")
@@ -447,7 +447,7 @@ struct PhoneSetup: View {
                     item("shield.lefthalf.filled","Using your current VPN","SkyPhone kept your existing connection.")
                 }
                 item("checkmark.circle.fill","Screen connected","SkyPhone can see this iPhone locally.")
-                item("hand.tap.fill","Touch controls ready","Return to SkyPhone during a live session to stop it.")
+                item("hand.tap.fill","التحكم باللمس جاهز","ارجع إلى SkyPhone أثناء الجلسة لإيقافها.")
             }.card()
         default: EmptyView()
         }
@@ -456,9 +456,9 @@ struct PhoneSetup: View {
     private var developerModeInstructions: some View {
         VStack(alignment:.leading,spacing:12) {
             if retriedDiscovery {
-                item("1.circle.fill","Check Settings again","Back out to the main Settings screen. Reopen Settings → Privacy & Security → Developer Mode. Turn it on and follow the prompts.")
+                item("1.circle.fill","تحقق من الإعدادات مجدداً","ارجع إلى صفحة الإعدادات الرئيسية. افتح الخصوصية والأمان ← نمط المطور. فعّله واتبع التعليمات.")
             } else {
-                item("1.circle.fill","Check Developer Mode","If it’s already on, tap Continue now. Otherwise, open Settings → Privacy & Security → Developer Mode and turn it on.")
+                item("1.circle.fill","تحقق من نمط المطور","إذا كان مفعلاً، اضغط متابعة. وإلا افتح الإعدادات ← الخصوصية والأمان ← نمط المطور وفعّله.")
             }
             if !modeDisabled {
                 Button {
@@ -466,7 +466,7 @@ struct PhoneSetup: View {
                     if helpExpanded { retryDiscovery(.discoveryHelpExpanded) }
                 } label: {
                     HStack {
-                        Text("Developer Mode not showing?")
+                        Text("نمط المطور لا يظهر؟")
                         Spacer(minLength:4)
                         Image(systemName:"chevron.right")
                             .rotationEffect(.degrees(helpExpanded ? 90 : 0))
@@ -490,14 +490,14 @@ struct PhoneSetup: View {
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal:false,vertical:true)
                         }
-                        Button("Still missing?") {
+                        Button("ما زال غير موجود؟") {
                             journey.record(.recovery(.macHelp))
                             showModeHelp = true
                         }
                         .frame(minHeight:44)
                         .accessibilityHint("Shows Wi-Fi, Local Network and optional Mac steps.")
                         Button(action:{ retryDiscovery(.discoveryRetry) }) {
-                            Label("Try showing Developer Mode again",systemImage:"arrow.clockwise")
+                            Label("محاولة إظهار نمط المطور مجدداً",systemImage:"arrow.clockwise")
                                 .multilineTextAlignment(.center)
                                 .frame(maxWidth:.infinity,minHeight:36)
                         }
@@ -509,15 +509,15 @@ struct PhoneSetup: View {
                 }
             }
             Divider()
-            item("2.circle.fill","Return to \(appName)", needsPairingRetry
-                 ? "Once Developer Mode is on, return here and tap Retry pairing."
-                 : "Once it’s on, come back and tap Continue to start pairing.")
+            item("2.circle.fill","ارجع إلى \(appName)", needsPairingRetry
+                 ? "عند تفعيل نمط المطور ارجع هنا واضغط إعادة محاولة الاقتران."
+                 : "بعد تفعيله، ارجع واضغط متابعة لبدء الاقتران.")
             if modeDisabled { reportButton }
         }.card()
     }
 
     private var appSettingsButton: some View {
-        Button("Open SkyPhone settings") {
+        Button("فتح إعدادات SkyPhone") {
             journey.record(.recovery(.openSettings))
             UIApplication.shared.open(URL(string:UIApplication.openSettingsURLString)!)
         }
@@ -550,9 +550,9 @@ struct PhoneSetup: View {
     @ViewBuilder private var buttons: some View {
         switch stage {
         case .welcome where modeDisabled:
-            primary("Continue") { journey.record(.step(.continued)); continueAfterModeCheck() }
+            primary("متابعة") { journey.record(.step(.continued)); continueAfterModeCheck() }
         case .reveal where discoveryStatus == .denied:
-            primary("Open SkyPhone Settings") {
+            primary("فتح إعدادات SkyPhone") {
                 returningFromNetworkSettings = true
                 journey.record(.recovery(.openSettings))
                 UIApplication.shared.open(URL(string:UIApplication.openSettingsURLString)!) { opened in
@@ -560,52 +560,52 @@ struct PhoneSetup: View {
                 }
             }
             Menu {
-                Button("Try again") { retryDiscovery(.discoveryRetry) }
-                Button("Developer Mode help") { journey.record(.recovery(.macHelp)); showModeHelp = true }
+                Button("حاول مجدداً") { retryDiscovery(.discoveryRetry) }
+                Button("مساعدة نمط المطور") { journey.record(.recovery(.macHelp)); showModeHelp = true }
                 reportButton
             } label: {
-                Label("Need help?",systemImage:"questionmark.circle").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight:44)
+                Label("تحتاج مساعدة؟",systemImage:"questionmark.circle").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight:44)
             }.tint(.secondary)
         case .reveal:
-            primary(needsPairingRetry ? "Retry pairing" : "Continue") {
+            primary(needsPairingRetry ? "إعادة محاولة الاقتران" : "متابعة") {
                 journey.record(.step(.continued))
                 if needsPairingRetry { journey.record(.recovery(.pairingRetryRequested)) }
                 endDiscovery(continueSetup:true)
             }
         case .welcome:
             if recovery == .pairAgain {
-                primary("Pair again") { journey.record(.recovery(.pairAgain)); begin(forcePair:true) }
+                primary("إعادة الاقتران") { journey.record(.recovery(.pairAgain)); begin(forcePair:true) }
             } else {
-                primary(returning ? "Reconnect" : "Continue") { begin() }
+                primary(returning ? "إعادة الاتصال" : "متابعة") { begin() }
             }
         case .expired:
-            primary("Retry pairing") {
+            primary("إعادة محاولة الاقتران") {
                 guard stage == .expired, !model.pairedNow else { return }
                 journey.record(.recovery(.pairingRetryRequested))
                 retryWaitingPairing()
             }
         case .ready:
             if offerNotifications, let continueToNotifications {
-                primary("Continue", action:continueToNotifications)
+                primary("متابعة", action:continueToNotifications)
             } else {
-                primary("Done") { dismiss() }
+                primary("تم") { dismiss() }
             }
         case .failed:
             if let phone = missingImage {
-                primary(preparationStep == nil ? "Prepare iPhone" : "Retry preparation") {
+                primary(preparationStep == nil ? "تجهيز الآيفون" : "إعادة التجهيز") {
                     journey.record(.recovery(.preparePhone))
                     work = Task { await find(phone, prepareImage:true) }
                 }
-                Button("Check again without downloading") { journey.record(.recovery(.checkWithoutDownload)); begin() }
+                Button("التحقق دون تنزيل") { journey.record(.recovery(.checkWithoutDownload)); begin() }
             } else {
                 if openSettings { appSettingsButton }
                 if phoneCheck == .discovery && connectionSource == .saved && !retryPair {
-                    Button("Pair again") {
+                    Button("إعادة الاقتران") {
                         journey.record(.recovery(.pairAgain))
                         begin(forcePair:true)
                     }.frame(minHeight:44)
                 }
-                primary(retryPair ? (connectionSource == .saved ? "Pair again" : "Retry pairing") : "Try again") {
+                primary(retryPair ? (connectionSource == .saved ? "إعادة الاقتران" : "إعادة محاولة الاقتران") : "حاول مجدداً") {
                     journey.record(.recovery(retryPair ? .pairAgain : .retry))
                     begin(forcePair:retryPair)
                 }
@@ -836,7 +836,7 @@ struct PhoneSetup: View {
                 if !Task.isCancelled {
                     if recovery == .none { recovery = .vpn }
                     journey.record(.blocked(.vpnFailed))
-                    fail("No compatible local VPN route was verified. Start your existing local VPN (Device IP 10.7.0.1/32, Tunnel IP 10.7.1.1/32), allow Local Network, then tap Try again. A general-purpose VPN is not sufficient.")
+                    fail("لم يتم التحقق من اتصال VPN محلي متوافق. شغّل النفق المحلي بعنوان الجهاز 10.7.0.1/32 والنفق 10.7.1.1/32، واسمح بالشبكة المحلية ثم حاول مجدداً. لا يكفي VPN عادي.")
                 }
                 return
             }

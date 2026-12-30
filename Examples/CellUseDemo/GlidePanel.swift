@@ -4,55 +4,68 @@ import CellUse
 struct GlidePanel: View {
     let model: ProbeModel
     @State private var vision = false
-    @State private var command = "Scroll down"
+    @State private var command = "مرر للأسفل"
     @State private var key = ""
     @State private var confirm = false
     @FocusState private var editing: Bool
+    private var normalizedCommand: String {
+        guard !vision else { return command }
+        let input = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch input {
+        case "مرر للأسفل", "مرر للأسفل قليلاً", "انزل": return "Scroll down"
+        case "مرر للأعلى", "اصعد": return "Scroll up"
+        default:
+            for (prefix, translated) in [("تحقق واضغط ", "Verify Tap "), ("اضغط ", "Tap "), ("اكتب ", "Type ")] {
+                if input.hasPrefix(prefix) { return translated + String(input.dropFirst(prefix.count)) }
+            }
+            return input
+        }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("Control mode", selection: $vision) {
-                Text("Local").tag(false)
-                Text("OpenAI Vision").tag(true)
+            Picker("وضع التحكم", selection: $vision) {
+                Text("محلي").tag(false)
+                Text("رؤية OpenAI").tag(true)
             }.pickerStyle(.segmented)
-            Text("What should I do?").font(.title2.bold())
-            TextField("Type or dictate a command", text: $command, axis: .vertical)
+            Text("ماذا تريدني أن أفعل؟").font(.title2.bold())
+            TextField("اكتب أو أمْلِ أمراً", text: $command, axis: .vertical)
                 .lineLimit(1...4).focused($editing).textFieldStyle(.roundedBorder)
             if vision {
-                SecureField("OpenAI API key", text: $key)
+                SecureField("مفتاح OpenAI API", text: $key)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
                     .textFieldStyle(.roundedBorder).privacySensitive().focused($editing)
-                Text("Up to 3 actions. Each step sends your command and a full screenshot to OpenAI. API charges apply. Use only non-sensitive test screens. Taps can miss.")
+                Text("حتى 3 إجراءات. كل خطوة تُرسل أمرك ولقطة شاشة كاملة إلى OpenAI. تُطبق رسوم API. استخدم شاشات اختبار غير حساسة فقط؛ قد تخطئ اللمسات.")
             } else {
                 HStack {
-                    ForEach(["Scroll down", "Verify Tap General", "Type Hello"], id: \.self) { sample in
+                    ForEach(["مرر للأسفل", "تحقق واضغط General", "اكتب Hello"], id: \.self) { sample in
                         Button(sample) { command = sample }.buttonStyle(.bordered).controlSize(.small)
                     }
                 }
-                Text("Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Verify Tap checks a unique label in two frames before one tap. Type accepts up to 32 printable ASCII characters. SkyPhone keeps screen images on this phone in Local mode.")
+                Text("جرّب مرر للأسفل، مرر للأعلى، اضغط متبوعاً باسم ظاهر وفريد، أو تحقق واضغط للتحقق من الاسم في لقطتين قبل النقرة. أمر اكتب يقبل حتى 32 حرفاً من ASCII. تبقى الصور على الهاتف في الوضع المحلي.")
             }
-            Text("Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop.")
+            Text("جهّز التطبيق المستهدف أولاً، ثم انتقل إليه خلال 4 ثوانٍ من البدء. ارجع هنا للإيقاف.")
                 .font(.callout.bold())
             if let run = model.agentRun {
                 Text("\(run.report.runner.status.rawValue.capitalized) · \(run.report.runner.acceptedInputCount) inputs accepted").bold()
                 if let reason = run.report.runner.stopReason { Text(reason) }
                 Text(model.glideStatus)
-                Text("Close this sheet and reconnect to run another task.")
+                Text("أغلق هذه النافذة وأعد الاتصال لتشغيل مهمة أخرى.")
             } else {
                 Button {
                     editing = false
                     confirm = true
                 } label: {
-                    Label("Start task", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Label("بدء المهمة", systemImage: "play.fill").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(!model.canArmControlDemo || (vision ? key.isEmpty || command.isEmpty : GlideCommand.local(command) == nil && LabelAgent.label(command) == nil && VerifiedLabelAgent.label(command) == nil))
-                if !model.canArmControlDemo { Text("Return to phone setup to connect.").foregroundStyle(.secondary) }
+                .disabled(!model.canArmControlDemo || (vision ? key.isEmpty || command.isEmpty : GlideCommand.local(normalizedCommand) == nil && LabelAgent.label(normalizedCommand) == nil && VerifiedLabelAgent.label(normalizedCommand) == nil))
+                if !model.canArmControlDemo { Text("ارجع إلى إعداد الهاتف للاتصال.").foregroundStyle(.secondary) }
             }
         }
         .font(.subheadline)
         .padding().background(.indigo.opacity(0.07), in: RoundedRectangle(cornerRadius: 22))
-        .confirmationDialog(vision ? "Send screenshots to OpenAI and allow up to 3 actions?" : "Allow one action in the next app?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Start and switch apps") {
-                model.armGlide(goal: command, key: vision ? key.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
+        .confirmationDialog(vision ? "هل تسمح بإرسال لقطات الشاشة إلى OpenAI وتنفيذ 3 إجراءات كحد أقصى؟" : "هل تسمح بتنفيذ إجراء واحد في التطبيق التالي؟", isPresented: $confirm, titleVisibility: .visible) {
+            Button("البدء والانتقال للتطبيق") {
+                model.armGlide(goal: normalizedCommand, key: vision ? key.trimmingCharacters(in: .whitespacesAndNewlines) : nil)
                 key = ""
             }
         }
