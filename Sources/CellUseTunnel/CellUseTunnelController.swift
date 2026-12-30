@@ -8,6 +8,7 @@ import Darwin
 @MainActor
 public final class CellUseTunnelController {
     public let providerBundleIdentifier: String
+    public let externalOnly: Bool
     private var manager: NETunnelProviderManager?
     private var busy = false
     private var cancelled = false
@@ -15,8 +16,9 @@ public final class CellUseTunnelController {
     /// the initial status alone misses profiles already running at cold launch.
     public private(set) var manualStartGeneration: UInt64 = 0
 
-    public init(providerBundleIdentifier: String) {
+    public init(providerBundleIdentifier: String, externalOnly: Bool = false) {
         self.providerBundleIdentifier = providerBundleIdentifier
+        self.externalOnly = externalOnly
     }
 
     private var sharedRoute: ExistingLocalRoute.Route?
@@ -38,6 +40,19 @@ public final class CellUseTunnelController {
         defer { busy = false }
 
         sharedRoute = nil
+        // The external-only build does not own a VPN provider or request its
+        // entitlement. Use a user-started compatible route only after verifying
+        // a local round trip. Pairing and native peer checks still run afterward.
+        if externalOnly {
+            guard configuration == .standard else { throw TunnelError.invalidConfiguration }
+            let route = await ExistingLocalRoute.verify()
+            try checkCancellation()
+            guard let route, ExistingLocalRoute.current() == route else {
+                throw TunnelError.connectionStopped
+            }
+            sharedRoute = route
+            return
+        }
         let saved = try await NETunnelProviderManager.loadAllFromPreferences()
         try checkCancellation()
         let matches = saved.filter {

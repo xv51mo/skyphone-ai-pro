@@ -391,7 +391,7 @@ struct PhoneSetup: View {
             developerModeInstructions
         case .welcome, .starting:
             VStack(spacing:18) {
-                item("shield","VPN configuration","Tap Allow if asked to set up local phone control.")
+                item("shield","External local VPN","Start your existing compatible local VPN first. Device IP: 10.7.0.1/32; Tunnel IP: 10.7.1.1/32. This build checks the route without creating a VPN profile.")
                 item("network","Local network","Tap Allow so SkyPhone can find this iPhone.")
             }.card()
         case .reveal where discoveryStatus == .denied:
@@ -836,9 +836,7 @@ struct PhoneSetup: View {
                 if !Task.isCancelled {
                     if recovery == .none { recovery = .vpn }
                     journey.record(.blocked(.vpnFailed))
-                    fail(wifi.path == .unavailable
-                         ? "SkyPhone couldn’t connect. Join a network in Settings → Wi-Fi, then tap Try again. Tap Allow if asked to add the VPN."
-                         : "SkyPhone couldn’t connect. Try again and tap Allow if asked to add a VPN configuration. If your VPN is required, check with your provider or IT team.")
+                    fail("No compatible local VPN route was verified. Start your existing local VPN (Device IP 10.7.0.1/32, Tunnel IP 10.7.1.1/32), allow Local Network, then tap Try again. A general-purpose VPN is not sufficient.")
                 }
                 return
             }

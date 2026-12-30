@@ -37,7 +37,8 @@ import Vision
 @MainActor @Observable
 final class ProbeModel {
     @ObservationIgnored let localConnection = CellUseTunnelController(
-        providerBundleIdentifier: (Bundle.main.bundleIdentifier ?? "com.example.skydive") + ".tunnel")
+        providerBundleIdentifier: (Bundle.main.bundleIdentifier ?? "com.example.skydive") + ".tunnel",
+        externalOnly: true)
     private(set) var possibleVPNConflict = false
     private(set) var checkingVPN = false
     private(set) var chatGPTUnreachable = false

@@ -23,10 +23,11 @@ with zipfile.ZipFile(args.artifact) as archive:
     names = archive.namelist()
     if any('_CodeSignature/' in n or n.endswith('embedded.mobileprovision') for n in names):
         raise SystemExit('Release requires the generic unsigned archive')
+    assert not any('GlideTunnel.appex/' in n for n in names), 'External-only build must not embed a VPN provider'
     info = plistlib.loads(archive.read(prefix + 'Info.plist'))
-    assert info['CFBundleIdentifier'] == 'com.skyphonepro.practice'
-    assert info['CFBundleDisplayName'] == 'SkyPhone Pro'
-    assert info['BGTaskSchedulerPermittedIdentifiers'] == ['com.skyphonepro.practice.probe.*']
+    assert info['CFBundleIdentifier'] == 'com.skyphonepro.practice.external'
+    assert info['CFBundleDisplayName'] == 'SkyPhone Pro External'
+    assert info['BGTaskSchedulerPermittedIdentifiers'] == ['com.skyphonepro.practice.external.probe.*']
     for asset in ['index.html', 'engine-data.js', 'chess-lib.js', 'Stockfish-GPL-3.0.txt', 'chess.js-LICENSE.txt']:
         assert archive.read(prefix + 'ChessPractice/' + asset), f'Missing chess asset: {asset}'
     executable = archive.read(prefix + info['CFBundleExecutable'])
