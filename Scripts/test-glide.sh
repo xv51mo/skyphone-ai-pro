@@ -40,7 +40,18 @@ let duplicate = try await agent.nextAction(for: sample(["General","General"]))
 precondition(duplicate.action == .finish)
 let missing = try await agent.nextAction(for: sample(["Music"]))
 precondition(missing.action == .finish)
-print("13 Glide checks passed")
+precondition(VerifiedLabelAgent.label("Verify Tap General") == "general")
+let verified = VerifiedLabelAgent(target: "general") { _ in }
+let firstFrame = try sample(["General"])
+let firstCheck = try await verified.nextAction(for: firstFrame)
+precondition(firstCheck.action == .wait(seconds: 0.25))
+let secondFrame = PhoneObservation(frame: PhoneFrame(runID:firstFrame.frame.runID,width:600,height:1000,capturedAt:1),screenshotPNG:firstFrame.screenshotPNG,decisionIndex:1,acceptedTapCount:0)
+let verifiedTap = try await verified.nextAction(for: secondFrame)
+guard case .tap = verifiedTap.action else { fatalError("Verified label did not authorize the tap") }
+let afterFrame = PhoneObservation(frame: PhoneFrame(runID:firstFrame.frame.runID,width:600,height:1000,capturedAt:2),screenshotPNG:firstFrame.screenshotPNG,decisionIndex:2,acceptedTapCount:1)
+let final = try await verified.nextAction(for: afterFrame)
+precondition(final.action == .finish)
+print("Glide and verified label checks passed")
 SWIFT
 swiftc -swift-version 6 -I "$tmp" -L "$tmp" -lCellUse -Xlinker -rpath -Xlinker "$tmp" Examples/CellUseDemo/GlideAgent.swift "$tmp/main.swift" -o "$tmp/check"
 "$tmp/check"

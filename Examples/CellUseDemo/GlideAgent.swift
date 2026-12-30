@@ -64,6 +64,9 @@ actor GlideAgent: PhoneAgent {
             {"action":"tap","x":0.5,"y":0.5} using normalized coordinates from top left,
             {"action":"type","text":"up to 32 printable ASCII chars"} in a focused draft,
             {"action":"scroll_down"}, {"action":"scroll_up"}, {"action":"finish"}.
+            Check the current screenshot against the previous action before choosing another.
+            The history describes requested inputs, not verified visual outcomes. Never assume
+            a tap succeeded, repeat an uncertain input, invent a UI element, or rely on hidden state.
             Previously executed in order: \(history)
             """
             let content: [[String: String]] = [
@@ -128,5 +131,54 @@ struct LabelAgent: PhoneAgent {
             return PhoneDecision(observation: observation, action: .finish)
         }
         return PhoneDecision(observation: observation, action: .tap(x: box.midX, y: 1 - box.midY))
+    }
+}
+
+/// Opt-in local command. Existing single-frame LabelAgent behavior is retained.
+/// Confirmation means a visual observation, not proof of the user's intended result.
+actor VerifiedLabelAgent: PhoneAgent {
+    let target: String
+    let update: @Sendable (String) async -> Void
+    private var first: (run: UUID, frame: UUID, width: Int, height: Int, x: Double, y: Double)?
+    init(target: String, update: @escaping @Sendable (String) async -> Void) {
+        self.target = target; self.update = update
+    }
+    static func label(_ command: String) -> String? {
+        let raw = command.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard raw.lowercased().hasPrefix("verify ") else { return nil }
+        return LabelAgent.label(String(raw.dropFirst(7)))
+    }
+    func nextAction(for observation: PhoneObservation) async throws -> PhoneDecision {
+        try Task.checkCancellation()
+        // Inspect the post-action screenshot even though the standard agent stops.
+        let inspect = PhoneObservation(frame: observation.frame, screenshotPNG: observation.screenshotPNG,
+                                       decisionIndex: observation.decisionIndex, acceptedTapCount: 0, acceptedInputCount: 0)
+        let detected = try await LabelAgent(target: target).nextAction(for: inspect).action
+        if observation.acceptedInputCount > 0 {
+            if case .tap = detected {
+                await update("Input was accepted; the label is still visible. Verify the result manually. No retry.")
+            } else {
+                await update("Input was accepted; the label is no longer uniquely visible. Verify the result manually. No retry.")
+            }
+            return PhoneDecision(observation: observation, action: .finish)
+        }
+        guard case let .tap(x, y) = detected else {
+            await update("No unique readable label. No tap sent.")
+            return PhoneDecision(observation: observation, action: .finish)
+        }
+        let frame = observation.frame
+        guard let previous = first else {
+            first = (frame.runID, frame.id, frame.width, frame.height, x, y)
+            await update("Label found; checking a second fresh frame.")
+            return PhoneDecision(observation: observation, action: .wait(seconds: 0.25))
+        }
+        guard previous.run == frame.runID, previous.frame != frame.id,
+              previous.width == frame.width, previous.height == frame.height,
+              abs(previous.x - x) <= 0.015, abs(previous.y - y) <= 0.015 else {
+            await update("Label moved or the screen changed. No tap sent.")
+            return PhoneDecision(observation: observation, action: .finish)
+        }
+        await update("Two observations agree. Requesting one tap.")
+        return PhoneDecision(observation: observation, action: .tap(x: x, y: y))
     }
 }

@@ -24,3 +24,9 @@ xcuserdata/
 *.key
 *.pfx
 last-run.json
+
+# Generated from pinned npm archives by Scripts/prepare-chess-pro.py
+ChessPractice/engine-data.js
+ChessPractice/chess-lib.js
+ChessPractice/Stockfish-GPL-3.0.txt
+ChessPractice/chess.js-LICENSE.txt

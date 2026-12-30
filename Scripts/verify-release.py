@@ -24,9 +24,11 @@ with zipfile.ZipFile(args.artifact) as archive:
     if any('_CodeSignature/' in n or n.endswith('embedded.mobileprovision') for n in names):
         raise SystemExit('Release requires the generic unsigned archive')
     info = plistlib.loads(archive.read(prefix + 'Info.plist'))
-    assert info['CFBundleIdentifier'] == 'com.raynan.celluse'
-    assert info['CFBundleDisplayName'] == 'cell-use'
-    assert info['BGTaskSchedulerPermittedIdentifiers'] == ['com.raynan.celluse.probe.*']
+    assert info['CFBundleIdentifier'] == 'com.skyphonepro.practice'
+    assert info['CFBundleDisplayName'] == 'SkyPhone Pro'
+    assert info['BGTaskSchedulerPermittedIdentifiers'] == ['com.skyphonepro.practice.probe.*']
+    for asset in ['index.html', 'engine-data.js', 'chess-lib.js', 'Stockfish-GPL-3.0.txt', 'chess.js-LICENSE.txt']:
+        assert archive.read(prefix + 'ChessPractice/' + asset), f'Missing chess asset: {asset}'
     executable = archive.read(prefix + info['CFBundleExecutable'])
     assert struct.unpack_from('<II', executable) == (0xFEEDFACF, 0x0100000C), 'Expected arm64 Mach-O'
     for name in ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'DeviceHub-MIT.txt']:

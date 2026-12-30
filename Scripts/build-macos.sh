@@ -11,6 +11,15 @@ done
 # Drain all output: grep -q can close the pipe before xcodebuild writes its
 # build-number line, which makes xcodebuild crash under pipefail.
 xcodebuild -version | grep -E '^Xcode 27(\.|$)' >/dev/null || { echo 'Select Xcode 27 with xcode-select.' >&2; exit 1; }
+# Generate reproducibly pinned chess assets when building from a clean checkout.
+if [[ ! -s ChessPractice/engine-data.js || ! -s ChessPractice/chess-lib.js ]]; then
+  command -v npm >/dev/null || { echo "Install Node.js/npm to build chess assets." >&2; exit 1; }
+  python3 Scripts/prepare-chess-pro.py
+fi
+for asset in index.html engine-data.js chess-lib.js Stockfish-GPL-3.0.txt chess.js-LICENSE.txt; do
+  test -s "ChessPractice/$asset" || { echo "Missing ChessPractice/$asset"; exit 1; }
+done
+node Tests/ChessPractice/engine-test.cjs
 python3 Scripts/test-bootstrap.py
 python3 Scripts/bootstrap.py
 export RUSTUP_TOOLCHAIN=1.95.0
@@ -31,3 +40,4 @@ echo 'For installation, open CellUseDemo.xcodeproj and select your signing team 
 # investigated on the phone. Failure still fails this script and the CI job.
 swift test
 swift test --package-path Runtime
+bash Scripts/test-glide.sh

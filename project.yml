@@ -99,6 +99,9 @@ targets:
       - path: Examples/CellUseDemo
       - path: Examples/SharedBrand
       - path: Runtime/Sources/PhoneProbeRouting
+      - path: ChessPractice
+        type: folder
+        buildPhase: resources
       - path: THIRD_PARTY_NOTICES.md
         buildPhase: resources
       - path: LICENSE

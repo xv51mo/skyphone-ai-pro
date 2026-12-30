@@ -985,6 +985,11 @@ private struct SkydiveSettings: View {
                         Label("Sharing screen and microphone with OpenAI",systemImage:"dot.radiowaves.left.and.right")
                     }
                 }
+                Section("Pro tools") {
+                    NavigationLink { ChessPracticePro() } label: {
+                        settingLabel("Chess practice · Stockfish", icon: "checkerboard.rectangle", color: .green)
+                    }.disabled(live.active)
+                }
                 Section {
                     Button { destination = .phone } label: {
                         settingLabel("Phone control", icon: "iphone", color: .blue, disclosure: true)

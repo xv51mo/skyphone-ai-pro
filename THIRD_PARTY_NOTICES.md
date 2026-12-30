@@ -111,3 +111,17 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## SkyPhone Pro offline chess practice
+
+Stockfish.js 19.0.2 Lite single-threaded (GPL-3.0), based on the Stockfish project.
+The exact upstream npm package is `stockfish@19.0.2`. Corresponding upstream source:
+https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2 (release and source archive)
+and https://github.com/official-stockfish/Stockfish. The unmodified JavaScript and WASM
+payloads are bundled in `ChessPractice/engine-data.js`. The packaging script records the
+exact package version and verifies the published archive digest. `ChessPractice/Stockfish-GPL-3.0.txt`
+contains the GPL license. Redistributors must provide corresponding source and comply with GPLv3.
+
+chess.js 1.4.0 (BSD-2-Clause), https://github.com/jhlywa/chess.js/tree/v1.4.0.
+The library is wrapped only to expose its CommonJS export on the local practice page.
+See `ChessPractice/chess.js-LICENSE.txt`.

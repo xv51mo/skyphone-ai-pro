@@ -2,7 +2,7 @@ import ActivityKit
 import Foundation
 
 struct SkydiveAttributes: ActivityAttributes {
-    static let replyURL = URL(string:"skydive://read-reply")!
+    static let replyURL = URL(string:"skyphonepro://read-reply")!
 
     struct ContentState: Codable, Hashable {
         var phase: Phase = .ready

@@ -24,11 +24,11 @@ struct GlidePanel: View {
                 Text("Up to 3 actions. Each step sends your command and a full screenshot to OpenAI. API charges apply. Use only non-sensitive test screens. Taps can miss.")
             } else {
                 HStack {
-                    ForEach(["Scroll down", "Tap General", "Type Hello"], id: \.self) { sample in
+                    ForEach(["Scroll down", "Verify Tap General", "Type Hello"], id: \.self) { sample in
                         Button(sample) { command = sample }.buttonStyle(.bordered).controlSize(.small)
                     }
                 }
-                Text("Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Type accepts up to 32 printable ASCII characters. SkyPhone keeps screen images on this phone in Local mode.")
+                Text("Dictate Scroll up or down, Tap followed by a unique visible label, or Type followed by text. Verify Tap checks a unique label in two frames before one tap. Type accepts up to 32 printable ASCII characters. SkyPhone keeps screen images on this phone in Local mode.")
             }
             Text("Prepare the target app first. After starting, switch to it within 4 seconds. Return here to stop.")
                 .font(.callout.bold())
@@ -44,7 +44,7 @@ struct GlidePanel: View {
                 } label: {
                     Label("Start task", systemImage: "play.fill").frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(!model.canArmControlDemo || (vision ? key.isEmpty || command.isEmpty : GlideCommand.local(command) == nil && LabelAgent.label(command) == nil))
+                .disabled(!model.canArmControlDemo || (vision ? key.isEmpty || command.isEmpty : GlideCommand.local(command) == nil && LabelAgent.label(command) == nil && VerifiedLabelAgent.label(command) == nil))
                 if !model.canArmControlDemo { Text("Return to phone setup to connect.").foregroundStyle(.secondary) }
             }
         }

@@ -253,6 +253,10 @@ final class ProbeModel {
             agent = GlideAgent(key: key, goal: goal) { [weak self] message in
                 await self?.setGlideStatus(message)
             }
+        } else if let name = VerifiedLabelAgent.label(goal) {
+            agent = VerifiedLabelAgent(target: name) { [weak self] message in
+                await self?.setGlideStatus(message)
+            }
         } else if let name = LabelAgent.label(goal) {
             agent = LabelAgent(target: name)
         } else if let action = GlideCommand.local(goal) {
